@@ -1,0 +1,97 @@
+# Build Prompt: Personal Budgeting Web App
+
+## How I want you to work with me
+
+Build this step by step. **Do not build multiple features in one go.**
+After each step:
+1. Explain briefly what you built and why.
+2. Tell me exactly how to test/run it myself.
+3. Stop and wait for me to confirm it works before moving to the next step.
+
+If I report a bug, fix it and let me re-test before continuing. Do not
+jump ahead to a later step even if it seems related. If a step is too big,
+break it into smaller sub-steps yourself and walk me through those one at
+a time.
+
+## Project overview
+
+A multi-user budgeting web application giving users a complete overview of
+their financial situation: accounts, income/expenses (recurring and
+one-off), budgets, savings goals, and a data-visualization dashboard.
+
+Built as a responsive web app first (desktop + mobile browser), with the
+architecture kept ready to be wrapped as a native iOS/Android app later via
+Capacitor. **Do not build offline support now** — just avoid decisions that
+would make adding it later require a rewrite (see Architecture Principles
+below).
+
+## Tech stack
+
+- **Frontend:** React + TypeScript + Vite + TailwindCSS
+- **Charts:** Recharts
+- **Data fetching/state:** React Query (TanStack Query)
+- **Backend:** Python + FastAPI
+- **Database:** MySQL 8.0
+- **ORM/Migrations:** SQLAlchemy + Alembic
+- **Auth:** JWT (access + refresh tokens), bcrypt password hashing
+
+## Architecture principles (apply from step 1, even though offline isn't built now)
+
+- Use **UUIDs** as primary keys on all tables, not auto-increment integers. This means any record can be created client-side before it's synced to a server, which matters if this ever becomes offline-capable.
+- Every record has `created_at` and `updated_at` timestamps.
+- Frontend API calls go through a single data-access layer (e.g. `src/services/`), never scattered `fetch`/`axios` calls inside components. This is the layer that would later be swapped to read from local storage first.
+- Model writes (create transaction, edit budget, etc.) as discrete, well-named API actions rather than vague generic "update" endpoints — keeps behavior easy to reason about and easy to make replayable later.
+- Store all monetary values as **fixed-point decimals** (MySQL `DECIMAL`), never floats.
+
+## Data model
+
+- **User** — id (UUID), email, password_hash, name, created_at
+- **Account** — id, user_id, name, type (checking/savings/wallet/credit/other), created_at. Balance is *derived*, not stored directly, except for a `starting_balance` field.
+- **Category** — id, user_id, name, kind (income/expense), color, icon, is_default
+- **Transaction** — id, user_id, account_id, category_id, amount (DECIMAL), type (income/expense/transfer/reconciliation), date, note, recurring_template_id (nullable)
+- **RecurringTemplate** — id, user_id, account_id, category_id, amount, type, frequency, day_of_month, start_date, end_date (nullable), active
+- **Budget** — id, user_id, month, category_id (nullable = overall budget), amount
+- **SavingsGoal** — id, user_id, name, target_amount, target_date (nullable), linked_account_id (nullable)
+- **GoalContribution** — id, goal_id, transaction_id, amount, date
+
+Reconciliation is handled as a special Transaction (type = `reconciliation`),
+auto-created whenever a user manually overrides an account's calculated
+balance, storing the delta so the ledger stays traceable.
+
+## Full feature requirements (for your reference across all steps — do not build all at once)
+
+**Accounts:** CRUD, balance auto-calculated from transactions, manual override triggers an automatic reconciliation transaction.
+
+**Categories:** User-defined, CRUD, income or expense kind, color/icon, sensible defaults seeded on signup.
+
+**Transactions:** CRUD for one-off transactions. Recurring transactions defined via templates that auto-generate real transaction entries each period. Filterable by account/category/date range/type.
+
+**Budgeting:** Overall monthly budget and optional per-category budgets. Real-time spent/remaining/% used, with overrun warnings.
+
+**Savings goals:** Create goal with target amount and optional date, track contributions, show progress and projected completion pace.
+
+**Dashboard:** Net worth across accounts, spending by category (pie/donut), balance trend over time (line), budget vs actual (bar), upcoming recurring bills, savings goals summary.
+
+**Auth:** Register/login/logout, JWT access + refresh, per-user data isolation enforced at the query layer.
+
+## Suggested step-by-step build order
+
+Treat each numbered item as one step. Confirm with me before moving to the next.
+
+1. Project scaffolding: backend (FastAPI project structure, MySQL connection, Alembic setup) and frontend (Vite + React + TS + Tailwind), both running locally, talking to each other with a trivial health-check endpoint.
+2. Database schema + first migration: User, Account, Category tables only.
+3. Auth: register, login, JWT issuing, protected route middleware. Test via API docs (Swagger) before touching frontend.
+4. Frontend auth: login/register pages, token storage, protected routing.
+5. Accounts: backend CRUD + balance calculation logic, then frontend UI (list, create, edit).
+6. Categories: backend CRUD + default seeding on signup, then frontend UI.
+7. Transactions (one-off only): backend CRUD, then frontend UI (add/edit/list/filter).
+8. Balance reconciliation: manual balance override flow, both backend logic and frontend UI.
+9. Dashboard v1: net worth + spending-by-category chart, using real data from steps 5–8.
+10. Budgets: overall monthly budget, backend + frontend, with spent/remaining display.
+11. Per-category budgets.
+12. Recurring transaction templates: backend generation logic, then frontend management UI.
+13. Savings goals + contributions: backend, then frontend.
+14. Dashboard v2: add balance trend, budget vs actual, upcoming bills, goals summary.
+15. Polish pass: mobile responsiveness check, empty states, loading states, error handling.
+
+Start with step 1 only. Ask me anything you need clarified before writing code.
