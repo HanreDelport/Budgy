@@ -1,0 +1,23 @@
+# Python virtual environments
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+.env.*
+
+# IDE
+.vscode/
+
+# Database migrations and temporary files
+*.sqlite3
+*.db
+
+Instructions.txt
