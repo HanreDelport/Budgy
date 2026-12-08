@@ -1,1 +1,41 @@
 @import "tailwindcss";
+
+/* ---------- Palette: the raw budgie colours. Edit these to retheme. ---------- */
+@theme {
+  --color-budgy-green: #3fbf5f;
+  --color-budgy-green-light: #6ee08a;
+  --color-budgy-yellow: #ffd43b;
+  --color-budgy-orange: #e8590c;
+  --color-budgy-orange-light: #ff8a4c;
+
+  --color-budgy-night: #0e1a12; /* page background */
+  --color-budgy-forest: #16281c; /* cards */
+  --color-budgy-moss: #223a2a; /* inputs, raised surfaces */
+  --color-budgy-mist: #a9c4b0; /* muted text */
+  --color-budgy-cream: #f6f7ee; /* main text */
+}
+
+/* ---------- Roles: what components use. Remap these to change the look. ---------- */
+@theme inline {
+  --color-background: var(--color-budgy-night);
+  --color-surface: var(--color-budgy-forest);
+  --color-surface-raised: var(--color-budgy-moss);
+  --color-foreground: var(--color-budgy-cream);
+  --color-muted: var(--color-budgy-mist);
+
+  --color-primary: var(--color-budgy-green);
+  --color-primary-hover: var(--color-budgy-green-light);
+  --color-on-primary: var(--color-budgy-night); /* text on green buttons */
+  --color-accent: var(--color-budgy-yellow);
+  --color-danger: var(--color-budgy-orange); /* fills, borders, overrun bars */
+  --color-danger-text: var(--color-budgy-orange-light); /* readable on dark surfaces */
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
