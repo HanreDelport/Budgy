@@ -1,22 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import { getHealth } from "./services/health";
+import { Route, Routes } from "react-router-dom";
+import ProtectedRoute from "./auth/ProtectedRoute";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
 
 export default function App() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["health"],
-    queryFn: getHealth,
-  });
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold">Budgy</h1>
-        <p className="mt-2 text-slate-300">
-          {isLoading && "Checking backend..."}
-          {error && "Backend unreachable"}
-          {data && `Backend status: ${data.status}`}
-        </p>
-      </div>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<DashboardPage />} />
+      </Route>
+    </Routes>
   );
 }
