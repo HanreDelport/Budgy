@@ -15,6 +15,7 @@ from app.security import (
     hash_password,
     verify_password,
 )
+from app.services.categories import seed_default_categories
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -34,6 +35,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 
     user = User(email=email, name=data.name, password_hash=hash_password(data.password))
     db.add(user)
+    db.flush()  # assigns user.id without committing yet
+    seed_default_categories(db, user.id)
     db.commit()
     db.refresh(user)
     return user
