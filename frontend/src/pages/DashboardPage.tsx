@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 export default function DashboardPage() {
@@ -14,6 +15,9 @@ export default function DashboardPage() {
           Log out
         </button>
       </div>
+      <Link to="/accounts" className="mt-6 inline-block text-accent hover:underline">
+        Accounts →
+      </Link>
     </div>
   );
 }
