@@ -1,0 +1,29 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as categoriesService from "../services/categories";
+
+export const categoryKeys = { all: ["categories"] as const };
+
+export function useCategories() {
+  return useQuery({ queryKey: categoryKeys.all, queryFn: categoriesService.listCategories });
+}
+
+function useCategoryMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+  });
+}
+
+export const useCreateCategory = () => useCategoryMutation(categoriesService.createCategory);
+
+export const useUpdateCategoryDetails = () =>
+  useCategoryMutation((v: { id: string; name: string; color: string; icon: string }) =>
+    categoriesService.updateCategoryDetails(v.id, {
+      name: v.name,
+      color: v.color,
+      icon: v.icon,
+    })
+  );
+
+export const useDeleteCategory = () => useCategoryMutation(categoriesService.deleteCategory);
