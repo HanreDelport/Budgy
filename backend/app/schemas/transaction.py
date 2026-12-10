@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models import TransactionType
 
@@ -18,6 +18,12 @@ class TransactionCreate(BaseModel):
     date: dt.date
     note: str | None = Field(default=None, max_length=255)
 
+    @field_validator("date")
+    @classmethod
+    def date_not_in_future(cls, v: dt.date) -> dt.date:
+        if v > dt.date.today():
+            raise ValueError("Date cannot be in the future")
+        return v
 
 class TransactionDetailsUpdate(TransactionCreate):
     pass  # same fields; edited as one discrete action
