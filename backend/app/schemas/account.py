@@ -29,3 +29,6 @@ class AccountResponse(BaseModel):
     starting_balance: Decimal
     balance: Decimal  # derived
     created_at: datetime
+
+class ReconcileRequest(BaseModel):
+    balance: Decimal = Field(max_digits=14, decimal_places=2)  # the balance the user sets

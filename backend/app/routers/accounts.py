@@ -3,14 +3,16 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+import datetime as dt
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, User, Transaction
+from app.models import Account, Transaction, TransactionType, User
 from app.schemas.account import (
     AccountCreate,
     AccountDetailsUpdate,
     AccountResponse,
+    ReconcileRequest,
     StartingBalanceUpdate,
 )
 from app.services.accounts import calculate_balance
@@ -105,6 +107,29 @@ def set_starting_balance(
     db.refresh(account)
     return _to_response(db, account)
 
+@router.post("/{account_id}/reconcile", response_model=AccountResponse)
+def reconcile_account(
+    account_id: uuid.UUID,
+    data: ReconcileRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    account = _get_owned_account(db, current_user, account_id)
+    delta = data.balance - calculate_balance(db, account)
+    if delta != 0:  # already correct: leave the ledger alone
+        db.add(
+            Transaction(
+                user_id=current_user.id,
+                account_id=account.id,
+                category_id=None,
+                amount=delta,  # signed: negative lowers the balance
+                type=TransactionType.reconciliation,
+                date=dt.date.today(),
+                note="Balance adjustment",
+            )
+        )
+        db.commit()
+    return _to_response(db, account)
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(
