@@ -25,7 +25,7 @@ export default function CategoriesPage() {
             <Link to="/" className="text-sm text-muted hover:text-foreground">
               ← Dashboard
             </Link>
-            <h1 className="text-2xl font-bold">Categories</h1>
+            <h1 className="text-2xl font-bold text-accent">Categories</h1>
           </div>
           {form.mode === "closed" && (
             <button
