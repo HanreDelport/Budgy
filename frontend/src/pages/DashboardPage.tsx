@@ -15,12 +15,15 @@ export default function DashboardPage() {
           Log out
         </button>
       </div>
-            <div className="mt-6 flex gap-6">
+      <div className="mt-6 flex gap-6">
         <Link to="/accounts" className="text-accent hover:underline">
           Accounts →
         </Link>
         <Link to="/categories" className="text-accent hover:underline">
           Categories →
+        </Link>
+        <Link to="/transactions" className="text-accent hover:underline">
+          Transactions →
         </Link>
       </div>
     </div>
