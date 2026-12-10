@@ -21,13 +21,15 @@ export default function TransactionForm({ transaction, onClose }: Props) {
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
 
+  const today = new Date().toLocaleDateString("en-CA");
+
   const [type, setType] = useState<"income" | "expense">(
     transaction?.type === "income" ? "income" : "expense"
   );
   const [accountId, setAccountId] = useState(transaction?.account_id ?? "");
   const [categoryId, setCategoryId] = useState(transaction?.category_id ?? "");
   const [amount, setAmount] = useState(transaction?.amount ?? "");
-  const [date, setDate] = useState(transaction?.date ?? new Date().toLocaleDateString("en-CA"));
+  const [date, setDate] = useState(transaction?.date ?? today);
   const [note, setNote] = useState(transaction?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,6 +61,10 @@ export default function TransactionForm({ transaction, onClose }: Props) {
       date,
       note: note.trim() || null,
     };
+    if (date > today) {
+      setError("Date can't be in the future");
+      return;
+    }
     setSubmitting(true);
     try {
       if (transaction) {
@@ -153,6 +159,7 @@ export default function TransactionForm({ transaction, onClose }: Props) {
         <input
           type="date"
           required
+          max = {today}
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className={inputClass}
