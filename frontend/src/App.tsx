@@ -5,6 +5,7 @@ import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import AccountsPage from "./pages/AccountsPage";
 import CategoriesPage from "./pages/CategoriesPage";
+import TransactionsPage from "./pages/TransactionsPage";
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path = "/accounts" element = {<AccountsPage/>}/>
         <Route path = "/categories" element = {<CategoriesPage/>}/>
+        <Route path="/transactions" element={<TransactionsPage />} />
       </Route>
     </Routes>
   );
