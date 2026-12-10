@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, User
+from app.models import Account, User, Transaction
 from app.schemas.account import (
     AccountCreate,
     AccountDetailsUpdate,
@@ -113,6 +113,14 @@ def delete_account(
     current_user: User = Depends(get_current_user),
 ):
     account = _get_owned_account(db, current_user, account_id)
+    has_transactions = db.scalar(
+        select(Transaction.id).where(Transaction.account_id == account.id).limit(1)
+    )
+    if has_transactions is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This account has transactions. Delete them first.",
+        )
     db.delete(account)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
