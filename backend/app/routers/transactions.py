@@ -119,6 +119,11 @@ def update_transaction_details(
     current_user: User = Depends(get_current_user),
 ):
     txn = _get_owned_transaction(db, current_user, transaction_id)
+    if txn.type not in (TransactionType.income, TransactionType.expense):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Only income and expense transactions can be edited. Delete this one instead.",
+        )
     _validate_refs(db, current_user, data.account_id, data.category_id, data.type)
     txn.account_id = data.account_id
     txn.category_id = data.category_id
