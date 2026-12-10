@@ -30,3 +30,24 @@ export function listTransactions(filters: TransactionFilters, limit: number, off
   params.set("offset", String(offset));
   return apiFetch<Transaction[]>(`/transactions?${params}`);
 }
+
+export interface TransactionInput {
+  account_id: string;
+  category_id: string | null;
+  amount: string;
+  type: "income" | "expense";
+  date: string;
+  note: string | null;
+}
+
+export const createTransaction = (data: TransactionInput) =>
+  apiFetch<Transaction>("/transactions", { method: "POST", body: JSON.stringify(data) });
+
+export const updateTransactionDetails = (id: string, data: TransactionInput) =>
+  apiFetch<Transaction>(`/transactions/${id}/details`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+
+export const deleteTransaction = (id: string) =>
+  apiFetch<void>(`/transactions/${id}`, { method: "DELETE" });
