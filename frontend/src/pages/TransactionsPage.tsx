@@ -93,6 +93,7 @@ export default function TransactionsPage() {
                 <option value="">All types</option>
                 <option value="income">Income</option>
                 <option value="expense">Expense</option>
+                <option value="reconciliation">Reconciliation</option>
               </select>
               <select
                 value={filters.category_id ?? ""}
@@ -166,13 +167,17 @@ export default function TransactionsPage() {
                           ? categoryById.get(t.category_id)
                           : undefined;
                         const isExpense = t.type === "expense";
+                        const signed = isExpense ? `-${t.amount}` : t.amount;
+                        const negative = Number(signed) < 0;
                         const editable = t.type === "income" || t.type === "expense";
                         return (
                           <tr key={t.id} className="border-t border-surface-raised">
                             <td className="whitespace-nowrap px-4 py-3">{t.date}</td>
                             <td className="px-4 py-3">{accountName.get(t.account_id) ?? "…"}</td>
                             <td className="px-4 py-3">
-                              {category ? (
+                              {t.type === "reconciliation" ? (
+                                <span className="text-muted">Reconciliation</span>
+                              ) : category ? (
                                 <span className="inline-flex items-center gap-2">
                                   <span
                                     className="inline-block h-3 w-3 rounded-full"
@@ -187,10 +192,10 @@ export default function TransactionsPage() {
                             <td className="px-4 py-3 text-muted">{t.note}</td>
                             <td
                               className={`whitespace-nowrap px-4 py-3 text-right ${
-                                isExpense ? "text-danger-text" : "text-primary"
+                                negative ? "text-danger-text" : "text-primary"
                               }`}
                             >
-                              {formatMoney(isExpense ? `-${t.amount}` : t.amount)}
+                              {formatMoney(signed)}
                             </td>
                             <td className="whitespace-nowrap px-4 py-3 text-right text-sm">
                               {confirmingId === t.id ? (
