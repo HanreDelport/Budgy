@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { transactionKeys } from "./useTransactions";
 import * as accountsService from "../services/accounts";
 
 export const accountKeys = { all: ["accounts"] as const };
@@ -24,9 +25,17 @@ export const useUpdateAccountDetails = () =>
       accountsService.updateAccountDetails(v.id, { name: v.name, type: v.type })
   );
 
-export const useSetStartingBalance = () =>
-  useAccountMutation((v: { id: string; starting_balance: string }) =>
-    accountsService.setStartingBalance(v.id, v.starting_balance)
-  );
+export function useReconcileAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; balance: string }) =>
+      accountsService.reconcileAccount(v.id, v.balance),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountKeys.all }),
+        queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+      ]),
+  });
+}
 
 export const useDeleteAccount = () => useAccountMutation(accountsService.deleteAccount);

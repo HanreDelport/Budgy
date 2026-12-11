@@ -13,7 +13,6 @@ from app.schemas.account import (
     AccountDetailsUpdate,
     AccountResponse,
     ReconcileRequest,
-    StartingBalanceUpdate,
 )
 from app.services.accounts import calculate_balance
 
@@ -89,20 +88,6 @@ def update_account_details(
     account = _get_owned_account(db, current_user, account_id)
     account.name = data.name
     account.type = data.type
-    db.commit()
-    db.refresh(account)
-    return _to_response(db, account)
-
-
-@router.put("/{account_id}/starting-balance", response_model=AccountResponse)
-def set_starting_balance(
-    account_id: uuid.UUID,
-    data: StartingBalanceUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    account = _get_owned_account(db, current_user, account_id)
-    account.starting_balance = data.starting_balance
     db.commit()
     db.refresh(account)
     return _to_response(db, account)
