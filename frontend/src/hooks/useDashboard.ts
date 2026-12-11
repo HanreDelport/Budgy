@@ -9,3 +9,10 @@ export function useNetWorth() {
     queryFn: dashboardService.getNetWorth,
   });
 }
+
+export function useSpendingByCategory(dateFrom?: string, dateTo?: string) {
+  return useQuery({
+    queryKey: [...dashboardKeys.all, "spending", dateFrom, dateTo],
+    queryFn: () => dashboardService.getSpendingByCategory(dateFrom, dateTo),
+  });
+}

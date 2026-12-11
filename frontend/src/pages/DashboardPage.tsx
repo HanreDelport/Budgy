@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { useNetWorth } from "../hooks/useDashboard";
 import { formatMoney } from "../lib/money";
 import { useAccounts } from "../hooks/useAccounts";
+import SpendingDonut from "../components/SpendingDonut";
+import { useNetWorth, useSpendingByCategory } from "../hooks/useDashboard";
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
   const netWorth = useNetWorth();
   const { data: accounts } = useAccounts();
+  const spending = useSpendingByCategory();
 
   return (
     <div className="min-h-screen bg-background p-6 text-foreground">
@@ -74,6 +76,17 @@ export default function DashboardPage() {
             </ul>
           )}
         </div>
+
+        <div className="mt-6 rounded-xl bg-surface p-6">
+          <p className="mb-4 text-sm text-muted">Spending this month</p>
+          {spending.isLoading && <p className="text-muted">Loading...</p>}
+          {spending.error && <p className="text-danger-text">{spending.error.message}</p>}
+          {spending.data && spending.data.length === 0 && (
+            <p className="text-sm text-muted">No expenses this month.</p>
+          )}
+          {spending.data && spending.data.length > 0 && <SpendingDonut data={spending.data} />}
+        </div>
+        
       </div>
     </div>
   );
