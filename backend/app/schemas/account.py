@@ -18,10 +18,6 @@ class AccountDetailsUpdate(BaseModel):
     type: AccountType
 
 
-class StartingBalanceUpdate(BaseModel):
-    starting_balance: Decimal = Field(max_digits=14, decimal_places=2)
-
-
 class AccountResponse(BaseModel):
     id: uuid.UUID
     name: str

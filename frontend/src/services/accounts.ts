@@ -25,10 +25,10 @@ export const createAccount = (data: AccountCreate) =>
 export const updateAccountDetails = (id: string, data: { name: string; type: AccountType }) =>
   apiFetch<Account>(`/accounts/${id}/details`, { method: "PUT", body: JSON.stringify(data) });
 
-export const setStartingBalance = (id: string, starting_balance: string) =>
-  apiFetch<Account>(`/accounts/${id}/starting-balance`, {
-    method: "PUT",
-    body: JSON.stringify({ starting_balance }),
+export const reconcileAccount = (id: string, balance: string) =>
+  apiFetch<Account>(`/accounts/${id}/reconcile`, {
+    method: "POST",
+    body: JSON.stringify({ balance }),
   });
 
 export const deleteAccount = (id: string) =>

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { Account, AccountType } from "../services/accounts";
 import {
   useCreateAccount,
-  useSetStartingBalance,
+  useReconcileAccount,
   useUpdateAccountDetails,
 } from "../hooks/useAccounts";
 
@@ -20,31 +20,36 @@ interface Props {
 export default function AccountForm({ account, onClose }: Props) {
   const create = useCreateAccount();
   const updateDetails = useUpdateAccountDetails();
-  const setBalance = useSetStartingBalance();
+  const reconcile = useReconcileAccount();
 
   const [name, setName] = useState(account?.name ?? "");
   const [type, setType] = useState<AccountType>(account?.type ?? "checking");
-  const [balance, setBalance_] = useState(account?.starting_balance ?? "0.00");
+  // create: the starting balance. edit: the balance the user wants the account to have
+  const [balance, setBalance] = useState(account?.balance ?? "0.00");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!MONEY_RE.test(balance.trim())) {
+    const cleanBalance = balance.trim();
+    if (!MONEY_RE.test(cleanBalance)) {
       setError("Enter a valid amount, e.g. 1500.50 or -250");
       return;
     }
-    const starting_balance = balance.trim();
     setSubmitting(true);
     try {
       if (account) {
         await updateDetails.mutateAsync({ id: account.id, name: name.trim(), type });
-        if (Number(starting_balance) !== Number(account.starting_balance)) {
-          await setBalance.mutateAsync({ id: account.id, starting_balance });
+        if (Number(cleanBalance) !== Number(account.balance)) {
+          await reconcile.mutateAsync({ id: account.id, balance: cleanBalance });
         }
       } else {
-        await create.mutateAsync({ name: name.trim(), type, starting_balance });
+        await create.mutateAsync({
+          name: name.trim(),
+          type,
+          starting_balance: cleanBalance,
+        });
       }
       onClose();
     } catch (err) {
@@ -79,13 +84,20 @@ export default function AccountForm({ account, onClose }: Props) {
         ))}
       </select>
       <div>
-        <label className="mb-1 block text-sm text-muted">Starting balance</label>
+        <label className="mb-1 block text-sm text-muted">
+          {account ? "Set balance" : "Starting balance"}
+        </label>
         <input
           inputMode="decimal"
           value={balance}
-          onChange={(e) => setBalance_(e.target.value)}
+          onChange={(e) => setBalance(e.target.value)}
           className={inputClass}
         />
+        {account && (
+          <p className="mt-1 text-sm text-muted">
+            Saving adds an adjustment transaction for the difference.
+          </p>
+        )}
       </div>
       {error && <p className="text-sm text-danger-text">{error}</p>}
       <div className="flex gap-3">
