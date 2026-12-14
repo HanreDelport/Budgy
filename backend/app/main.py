@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import accounts, auth, categories, dashboard, transactions
+from app.routers import accounts, auth, budgets, categories, dashboard, transactions
 
 app = FastAPI(title="Budgy API")
 
@@ -18,6 +18,7 @@ app.include_router(accounts.router)
 app.include_router(categories.router)
 app.include_router(transactions.router)
 app.include_router(dashboard.router)
+app.include_router(budgets.router)
 
 @app.get("/health")
 def health_check():
