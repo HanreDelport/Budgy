@@ -3,6 +3,7 @@ import * as transactionsService from "../services/transactions";
 import type { TransactionFilters, TransactionInput } from "../services/transactions";
 import { accountKeys } from "./useAccounts";
 import { dashboardKeys } from "./useDashboard";
+import { budgetKeys } from "./useBudgets";
 
 export const PAGE_SIZE = 20;
 
@@ -27,7 +28,8 @@ function useTransactionMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
         queryClient.invalidateQueries({ queryKey: accountKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),        
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),      
+        queryClient.invalidateQueries({ queryKey: budgetKeys.all }),  
       ]),
   });
 }
