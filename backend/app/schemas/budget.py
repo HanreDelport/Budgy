@@ -28,9 +28,18 @@ class CategoryBudgetResponse(BaseModel):
     over_budget: bool
 
 
+class UnallocatedResponse(BaseModel):
+    amount: Decimal  # overall - allocated
+    spent: Decimal  # expenses outside budgeted categories
+    remaining: Decimal  # negative when over
+    percent_used: Decimal | None  # None when amount is 0
+    over_budget: bool
+
+
 class BudgetsOverviewResponse(BaseModel):
     month: str
     overall: OverallBudgetResponse
     categories: list[CategoryBudgetResponse]
-    allocated: Decimal  # sum of this month's category budgets
-    notice: str | None = None  # set when the overall budget was created/raised automatically
+    allocated: Decimal # sum of this month's category budgets
+    unallocated: UnallocatedResponse | None  # None when there is no overall budget
+    notice: str | None = None # set when the overall budget was created/raised automatically

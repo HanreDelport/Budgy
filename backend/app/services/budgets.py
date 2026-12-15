@@ -140,12 +140,33 @@ def category_statuses(db: Session, user_id: uuid.UUID, month: str) -> list[dict]
     return result
 
 
+def unallocated_status(
+    overall: dict, categories: list[dict], allocated: Decimal
+) -> dict | None:
+    if overall["amount"] is None:
+        return None
+    amount = overall["amount"] - allocated
+    # overall["spent"] is every expense; subtract what went to budgeted categories
+    spent = overall["spent"] - sum((c["spent"] for c in categories), Decimal("0"))
+    return {
+        "amount": amount,
+        "spent": spent,
+        "remaining": amount - spent,
+        "percent_used": (spent / amount * 100).quantize(Decimal("0.1")) if amount > 0 else None,
+        "over_budget": spent > amount,
+    }
+
+
 def overview(db: Session, user_id: uuid.UUID, month: str, notice: str | None = None) -> dict:
     start, _ = month_bounds(month)
+    overall = overall_status(db, user_id, month)
+    categories = category_statuses(db, user_id, month)
+    allocated = category_budgets_total(db, user_id, start)
     return {
         "month": month,
-        "overall": overall_status(db, user_id, month),
-        "categories": category_statuses(db, user_id, month),
-        "allocated": category_budgets_total(db, user_id, start),
+        "overall": overall,
+        "categories": categories,
+        "allocated": allocated,
+        "unallocated": unallocated_status(overall, categories, allocated),
         "notice": notice,
     }
