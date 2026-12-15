@@ -25,3 +25,10 @@ export const useSetOverallBudget = () =>
 
 export const useRemoveOverallBudget = () =>
   useBudgetMutation((month: string) => budgetsService.removeOverallBudget(month));
+
+export function useBudgets(month: string) {
+  return useQuery({
+    queryKey: [...budgetKeys.all, "overview", month],
+    queryFn: () => budgetsService.getBudgets(month),
+  });
+}

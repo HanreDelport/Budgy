@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as categoriesService from "../services/categories";
 import { dashboardKeys } from "./useDashboard";
 import { transactionKeys } from "./useTransactions";
+import { budgetKeys } from "./useBudgets";
 
 export const categoryKeys = { all: ["categories"] as const };
 
@@ -18,6 +19,7 @@ function useCategoryMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
         queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
         queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
         queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+        queryClient.invalidateQueries({ queryKey: budgetKeys.all }),
       ]),
   });
 }

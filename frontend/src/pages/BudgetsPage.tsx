@@ -1,27 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import BudgetBar from "../components/BudgetBar";
 import BudgetForm from "../components/BudgetForm";
-import { useOverallBudget, useRemoveOverallBudget } from "../hooks/useBudgets";
+import { useBudgets, useRemoveOverallBudget } from "../hooks/useBudgets";
 import { formatMoney } from "../lib/money";
 import { currentMonth, formatMonth, shiftMonth } from "../lib/months";
+
+const overBy = (remaining: string | null) => (remaining ?? "0").replace("-", "");
 
 export default function BudgetsPage() {
   const [month, setMonth] = useState(currentMonth());
   const [formOpen, setFormOpen] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
 
-  const { data: budget, isLoading, error } = useOverallBudget(month);
+  const { data, isLoading, error } = useBudgets(month);
   const remove = useRemoveOverallBudget();
+
+  const budget = data?.overall;
+  const unallocated = data?.unallocated;
 
   function changeMonth(delta: number) {
     setMonth((m) => shiftMonth(m, delta));
     setConfirmingRemove(false);
     remove.reset();
   }
-
-  const percent = Number(budget?.percent_used ?? 0); // display only
-  const barColor = budget?.over_budget ? "bg-danger" 
-  : percent >= 80 ? "bg-accent": "bg-primary";
 
   return (
     <div className="min-h-screen bg-background p-6 text-foreground">
@@ -77,11 +79,8 @@ export default function BudgetsPage() {
                   <>
                     <p className="mt-1 text-3xl font-bold">{formatMoney(budget.amount)}</p>
 
-                    <div className="mt-4 h-3 overflow-hidden rounded-full bg-surface-raised">
-                      <div
-                        className={`h-full ${barColor}`}
-                        style={{ width: `${Math.min(percent, 100)}%` }}
-                      />
+                    <div className="mt-4">
+                      <BudgetBar percent={budget.percent_used} over={budget.over_budget} />
                     </div>
                     <p className="mt-1 text-sm text-muted">{budget.percent_used}% used</p>
 
@@ -96,9 +95,7 @@ export default function BudgetsPage() {
                           className={`text-lg ${budget.over_budget ? "text-danger-text" : ""}`}
                         >
                           {formatMoney(
-                            budget.over_budget
-                              ? (budget.remaining ?? "0").replace("-", "")
-                              : (budget.remaining ?? "0")
+                            budget.over_budget ? overBy(budget.remaining) : (budget.remaining ?? "0")
                           )}
                         </p>
                       </div>
@@ -154,6 +151,65 @@ export default function BudgetsPage() {
                     </>
                   )}
                 </div>
+              </div>
+            )}
+
+            {data && data.categories.length > 0 && (
+              <div className="mt-6 rounded-xl bg-surface p-6">
+                <p className="text-sm text-muted">Category budgets</p>
+                <ul className="mt-4 space-y-5">
+                  {data.categories.map((c) => (
+                    <li key={c.category_id}>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="inline-block h-3 w-3 rounded-full"
+                            style={{ backgroundColor: c.color }}
+                          />
+                          {c.name}
+                        </span>
+                        <span className={c.over_budget ? "text-danger-text" : "text-muted"}>
+                          {formatMoney(c.spent)} / {formatMoney(c.amount)}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <BudgetBar percent={c.percent_used} over={c.over_budget} />
+                      </div>
+                      {c.over_budget && (
+                        <p className="mt-1 text-sm text-danger-text">
+                          Over by {formatMoney(overBy(c.remaining))}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+
+                  {unallocated && (
+                    <li className="border-t border-surface-raised pt-5">
+                      <div className="flex items-center justify-between gap-4">
+                        <span>
+                          Unallocated
+                          <span className="ml-2 text-xs text-muted">
+                            categories without a budget
+                          </span>
+                        </span>
+                        <span className={unallocated.over_budget ? "text-danger-text" : "text-muted"}>
+                          {formatMoney(unallocated.spent)} / {formatMoney(unallocated.amount)}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <BudgetBar
+                          percent={unallocated.percent_used}
+                          over={unallocated.over_budget}
+                        />
+                      </div>
+                      {unallocated.over_budget && (
+                        <p className="mt-1 text-sm text-danger-text">
+                          Over by {formatMoney(overBy(unallocated.remaining))}
+                        </p>
+                      )}
+                    </li>
+                  )}
+                </ul>
               </div>
             )}
           </>
