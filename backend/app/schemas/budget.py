@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 
 from pydantic import BaseModel, Field
@@ -14,3 +15,22 @@ class OverallBudgetResponse(BaseModel):
     remaining: Decimal | None  # negative when over budget
     percent_used: Decimal | None
     over_budget: bool
+
+
+class CategoryBudgetResponse(BaseModel):
+    category_id: uuid.UUID
+    name: str
+    color: str
+    amount: Decimal
+    spent: Decimal
+    remaining: Decimal  # negative when over budget
+    percent_used: Decimal
+    over_budget: bool
+
+
+class BudgetsOverviewResponse(BaseModel):
+    month: str
+    overall: OverallBudgetResponse
+    categories: list[CategoryBudgetResponse]
+    allocated: Decimal  # sum of this month's category budgets
+    notice: str | None = None  # set when the overall budget was created/raised automatically
