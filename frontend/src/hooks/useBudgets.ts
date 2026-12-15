@@ -10,7 +10,7 @@ export function useOverallBudget(month: string) {
   });
 }
 
-function useBudgetMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
+function useBudgetMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -32,3 +32,13 @@ export function useBudgets(month: string) {
     queryFn: () => budgetsService.getBudgets(month),
   });
 }
+
+export const useSetCategoryBudget = () =>
+  useBudgetMutation((v: { month: string; categoryId: string; amount: string }) =>
+    budgetsService.setCategoryBudget(v.month, v.categoryId, v.amount)
+  );
+
+export const useRemoveCategoryBudget = () =>
+  useBudgetMutation((v: { month: string; categoryId: string }) =>
+    budgetsService.removeCategoryBudget(v.month, v.categoryId)
+  );

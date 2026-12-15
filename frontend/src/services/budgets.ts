@@ -50,3 +50,12 @@ export interface BudgetsOverview {
 }
 
 export const getBudgets = (month: string) => apiFetch<BudgetsOverview>(`/budgets/${month}`);
+
+export const setCategoryBudget = (month: string, categoryId: string, amount: string) =>
+  apiFetch<BudgetsOverview>(`/budgets/category/${month}/${categoryId}`, {
+    method: "PUT",
+    body: JSON.stringify({ amount }),
+  });
+
+export const removeCategoryBudget = (month: string, categoryId: string) =>
+  apiFetch<void>(`/budgets/category/${month}/${categoryId}`, { method: "DELETE" });
