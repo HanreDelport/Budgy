@@ -1,8 +1,10 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import { useGenerateDue } from "../hooks/useRecurring";
 
 export default function ProtectedRoute() {
   const { user, isLoading } = useAuth();
+  useGenerateDue(user !== null);
   const location = useLocation();
 
   if (isLoading) {
