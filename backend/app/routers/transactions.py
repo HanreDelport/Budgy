@@ -3,6 +3,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -131,7 +132,14 @@ def update_transaction_details(
     txn.type = data.type
     txn.date = data.date
     txn.note = data.note
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This recurring payment already has a transaction on that date",
+        )
     db.refresh(txn)
     return txn
 

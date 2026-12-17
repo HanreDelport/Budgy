@@ -7,7 +7,7 @@ import datetime as dt
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, Transaction, TransactionType, User
+from app.models import Account, Transaction, TransactionType, User, RecurringTemplate
 from app.schemas.account import (
     AccountCreate,
     AccountDetailsUpdate,
@@ -131,6 +131,16 @@ def delete_account(
             status.HTTP_409_CONFLICT,
             "This account has transactions. Delete them first.",
         )
+
+    has_templates = db.scalar(
+        select(RecurringTemplate.id).where(RecurringTemplate.account_id == account.id).limit(1)
+    )
+    if has_templates is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Recurring templates use this account. Delete them first.",
+        )
+        
     db.delete(account)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -61,3 +61,6 @@ class RecurringResponse(BaseModel):
     next_due_date: dt.date
     note: str | None 
     created_at: dt.datetime
+
+class GenerateDueResponse(BaseModel):
+    created: int
