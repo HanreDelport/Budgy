@@ -7,6 +7,7 @@ import AccountsPage from "./pages/AccountsPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import TransactionsPage from "./pages/TransactionsPage";
 import BudgetsPage from "./pages/BudgetsPage";
+import RecurringPage from "./pages/RecurringPage";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path = "/categories" element = {<CategoriesPage/>}/>
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/budgets" element={<BudgetsPage />} />
+        <Route path="/recurring" element={<RecurringPage />} />
       </Route>
     </Routes>
   );

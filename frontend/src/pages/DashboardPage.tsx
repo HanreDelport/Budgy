@@ -37,6 +37,9 @@ export default function DashboardPage() {
           <Link to="/budgets" className="text-accent hover:underline">
             Budgets →
           </Link>
+          <Link to="/recurring" className="text-accent hover:underline">
+            Recurring →
+          </Link>
         </div>
 
         <div className="mt-6 rounded-xl bg-surface p-6">
