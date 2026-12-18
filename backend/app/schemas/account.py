@@ -24,6 +24,8 @@ class AccountResponse(BaseModel):
     type: AccountType
     starting_balance: Decimal
     balance: Decimal  # derived
+    reserved: Decimal  # held back for savings goals
+    available: Decimal  # balance - reserved
     created_at: datetime
 
 class ReconcileRequest(BaseModel):

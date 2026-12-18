@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.models import Account, GoalEntry, GoalEntryKind, SavingsGoal
 from app.services.accounts import calculate_balance
 
+from fastapi import HTTPException, status
+
 MONTH_DAYS = Decimal("30.4375")
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
@@ -130,3 +132,35 @@ def goal_detail(db: Session, goal: SavingsGoal) -> dict:
         ],
         "entries": entries,
     }
+
+
+def reserved_by_account(db: Session, user_id: uuid.UUID) -> dict[uuid.UUID, Decimal]:
+    rows = db.execute(
+        select(GoalEntry.account_id, func.sum(GoalEntry.amount))
+        .where(GoalEntry.user_id == user_id)
+        .group_by(GoalEntry.account_id)
+    ).all()
+    return {account_id: Decimal(total) for account_id, total in rows}
+
+
+def available_map(
+    db: Session, user_id: uuid.UUID, account_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    accounts = db.scalars(
+        select(Account).where(Account.user_id == user_id, Account.id.in_(account_ids))
+    ).all()
+    return {a.id: available_balance(db, a) for a in accounts}
+
+
+def ensure_not_overdrawn(db: Session, user_id: uuid.UUID, before: dict[uuid.UUID, Decimal]) -> None:
+    """Call after db.flush(). Blocks a change that pushes available below zero AND lower than it was."""
+    accounts = db.scalars(select(Account).where(Account.id.in_(list(before)))).all()
+    for account in accounts:
+        now = available_balance(db, account)
+        if now < 0 and now < before[account.id]:
+            db.rollback()
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"This would use money reserved for savings goals on {account.name}. "
+                "Release it from the goal first.",
+            )

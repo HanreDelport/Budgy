@@ -14,6 +14,7 @@ from app.schemas.transaction import (
     TransactionDetailsUpdate,
     TransactionResponse,
 )
+from app.services.goals import available_map, ensure_not_overdrawn
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -61,6 +62,7 @@ def create_transaction(
     current_user: User = Depends(get_current_user),
 ):
     _validate_refs(db, current_user, data.account_id, data.category_id, data.type)
+    before = available_map(db, current_user.id, [data.account_id])
     txn = Transaction(
         user_id=current_user.id,
         account_id=data.account_id,
@@ -71,6 +73,8 @@ def create_transaction(
         note=data.note,
     )
     db.add(txn)
+    db.flush()
+    ensure_not_overdrawn(db, current_user.id, before)
     db.commit()
     db.refresh(txn)
     return txn
@@ -126,6 +130,7 @@ def update_transaction_details(
             "Only income and expense transactions can be edited. Delete this one instead.",
         )
     _validate_refs(db, current_user, data.account_id, data.category_id, data.type)
+    before = available_map(db, current_user.id, [txn.account_id, data.account_id])
     txn.account_id = data.account_id
     txn.category_id = data.category_id
     txn.amount = data.amount
@@ -133,13 +138,15 @@ def update_transaction_details(
     txn.date = data.date
     txn.note = data.note
     try:
-        db.commit()
+        db.flush()
     except IntegrityError:
         db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "This recurring payment already has a transaction on that date",
         )
+    ensure_not_overdrawn(db, current_user.id, before)
+    db.commit()
     db.refresh(txn)
     return txn
 
@@ -151,6 +158,9 @@ def delete_transaction(
     current_user: User = Depends(get_current_user),
 ):
     txn = _get_owned_transaction(db, current_user, transaction_id)
+    before = available_map(db, current_user.id, [txn.account_id])
     db.delete(txn)
+    db.flush()
+    ensure_not_overdrawn(db, current_user.id, before)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

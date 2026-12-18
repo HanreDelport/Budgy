@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 import datetime as dt
+from decimal import Decimal
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -22,6 +23,7 @@ from app.schemas.account import (
     ReconcileRequest,
 )
 from app.services.accounts import calculate_balance
+from app.services.goals import available_map, ensure_not_overdrawn, reserved_by_account, reserved_on_account
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -36,13 +38,18 @@ def _get_owned_account(db: Session, user: User, account_id: uuid.UUID) -> Accoun
     return account
 
 
-def _to_response(db: Session, account: Account) -> AccountResponse:
+def _to_response(db: Session, account: Account, reserved: Decimal | None = None) -> AccountResponse:
+    balance = calculate_balance(db, account)
+    if reserved is None:
+        reserved = reserved_on_account(db, account.id)
     return AccountResponse(
         id=account.id,
         name=account.name,
         type=account.type,
         starting_balance=account.starting_balance,
-        balance=calculate_balance(db, account),
+        balance=balance,
+        reserved=reserved,
+        available=balance - reserved,
         created_at=account.created_at,
     )
 
@@ -73,7 +80,8 @@ def list_accounts(
     accounts = db.scalars(
         select(Account).where(Account.user_id == current_user.id).order_by(Account.created_at)
     ).all()
-    return [_to_response(db, a) for a in accounts]
+    reserved = reserved_by_account(db, current_user.id)
+    return [_to_response(db, a, reserved.get(a.id, Decimal("0"))) for a in accounts]
 
 
 @router.get("/{account_id}", response_model=AccountResponse)
@@ -109,6 +117,7 @@ def reconcile_account(
     account = _get_owned_account(db, current_user, account_id)
     delta = data.balance - calculate_balance(db, account)
     if delta != 0:  # already correct: leave the ledger alone
+        before = available_map(db, current_user.id, [account.id])
         db.add(
             Transaction(
                 user_id=current_user.id,
@@ -120,6 +129,8 @@ def reconcile_account(
                 note="Balance adjustment",
             )
         )
+        db.flush()
+        ensure_not_overdrawn(db, current_user.id, before)
         db.commit()
     return _to_response(db, account)
 
