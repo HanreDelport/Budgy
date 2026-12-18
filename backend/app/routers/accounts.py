@@ -7,7 +7,14 @@ import datetime as dt
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, Transaction, TransactionType, User, RecurringTemplate
+from app.models import (
+    Account, 
+    Transaction,
+    TransactionType, 
+    User, 
+    RecurringTemplate, 
+    SavingsGoal, 
+    GoalEntry)
 from app.schemas.account import (
     AccountCreate,
     AccountDetailsUpdate,
@@ -140,7 +147,16 @@ def delete_account(
             status.HTTP_409_CONFLICT,
             "Recurring templates use this account. Delete them first.",
         )
-        
+
+    used_by_goals = db.scalar(
+        select(SavingsGoal.id).where(SavingsGoal.linked_account_id == account.id).limit(1)
+    ) or db.scalar(select(GoalEntry.id).where(GoalEntry.account_id == account.id).limit(1))
+    if used_by_goals is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Savings goals use this account. Delete those goals first.",
+        )
+
     db.delete(account)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
